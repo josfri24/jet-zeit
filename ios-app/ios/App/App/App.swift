@@ -7,8 +7,11 @@ struct CapacitorApp: App {
 
     var body: some Scene {
         WindowGroup {
+            // Oben bleibt die Statusleiste (Uhr, Akku) frei und bekommt die Jet-Farbe,
+            // unten darf die Seite bis zum Rand gehen.
             CapacitorView()
-                .ignoresSafeArea()
+                .ignoresSafeArea(edges: .bottom)
+                .background(Color(red: 0.94, green: 0.72, blue: 0.23).ignoresSafeArea())
                 .onOpenURL { url in
                     SceneDelegateProxy.shared.handle(openURL: url)
                 }
