@@ -1,0 +1,9 @@
+{
+  "appId": "at.fritz.jetzeit",
+  "appName": "Jet-Zeit",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#ffffff"
+  }
+}
