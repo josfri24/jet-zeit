@@ -1,0 +1,19 @@
+{
+  "name": "jet-zeit-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "iOS-Huelle fuer Jet-Zeit (Capacitor)",
+  "scripts": {
+    "sync": "cap sync ios",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}
