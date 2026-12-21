@@ -1,4 +1,4 @@
-/* Jet-Zeit – Offline-Speicher (Service Worker), Stand 19.12.2026
+/* Jet-Zeit – Offline-Speicher (Service Worker), Stand 21.12.2026
    Ziel: Jet-Zeit startet IMMER – auch ohne Internet oder bei schwachem/hängendem Mobilnetz.
    - Programmseite: die neue Version wird nur verwendet, wenn sie innerhalb von 3 Sekunden
      VOLLSTÄNDIG geladen ist (endet mit </html>). Sonst startet sofort die gespeicherte Version;
@@ -48,25 +48,36 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
   const istSeite = r.mode === 'navigate' || /\/(index\.html)?(\?.*)?$/.test(new URL(r.url).pathname + new URL(r.url).search);
-  e.respondWith((async () => {
+  // Hintergrund-Download sofort (synchron) anmelden – iPhone/Safari verlangt das
+  let fertig; const hinten = new Promise(ok => fertig = ok);
+  e.waitUntil(hinten);
+  e.respondWith(antwort(r, istSeite, fertig).catch(async err => {
+    // Notfall: irgendein Fehler → gespeicherte Seite statt weißem Bildschirm
+    fertig();
     const c = await caches.open(CACHE);
-    const gespeichert = await c.match(r, { ignoreSearch: true }) || (istSeite ? (await c.match('./index.html') || await c.match('./')) : null);
-
-    // Neue Version laden (läuft auch weiter, wenn wir schon die gespeicherte Version anzeigen)
-    const neu = ladeKomplett(r.url, gespeichert ? 60000 : WARTEN_OHNE_SPEICHER, istSeite).then(async res => {
-      await c.put(r.url.split('?')[0], res.clone());
-      if (istSeite) { await c.put('./index.html', res.clone()); await c.put('./', res.clone()); }
-      return res;
-    });
-    e.waitUntil(neu.catch(() => { }));
-
-    if (!gespeichert) return neu; // allererster Start: auf das Netz warten
-
-    if (!istSeite) { neu.catch(() => { }); return gespeichert; } // Symbole/Manifest sofort aus dem Speicher
-
-    // Programmseite: neue Version nur, wenn sie rasch komplett da ist – sonst gespeicherte Version
-    const zeit = new Promise(ok => setTimeout(() => ok(null), WARTEN_MIT_SPEICHER));
-    const sieger = await Promise.race([neu.catch(() => null), zeit]);
-    return sieger || gespeichert;
-  })());
+    const m = await c.match(r, { ignoreSearch: true }) || (istSeite ? (await c.match('./index.html') || await c.match('./')) : null);
+    if (m) return m;
+    return fetch(r);
+  }));
 });
+
+async function antwort(r, istSeite, fertig) {
+  const c = await caches.open(CACHE);
+  const gespeichert = await c.match(r, { ignoreSearch: true }) || (istSeite ? (await c.match('./index.html') || await c.match('./')) : null);
+
+  // Neue Version laden (läuft weiter, auch wenn schon die gespeicherte Version angezeigt wird)
+  const neu = ladeKomplett(r.url, gespeichert ? 60000 : WARTEN_OHNE_SPEICHER, istSeite).then(async res => {
+    await c.put(r.url.split('?')[0], res.clone());
+    if (istSeite) { await c.put('./index.html', res.clone()); await c.put('./', res.clone()); }
+    return res;
+  });
+  neu.then(fertig, fertig);
+
+  if (!gespeichert) return neu; // allererster Start: auf das Netz warten
+  if (!istSeite) return gespeichert; // Symbole/Manifest sofort aus dem Speicher
+
+  // Programmseite: neue Version nur, wenn sie rasch komplett da ist – sonst gespeicherte Version
+  const zeit = new Promise(ok => setTimeout(() => ok(null), WARTEN_MIT_SPEICHER));
+  const sieger = await Promise.race([neu.catch(() => null), zeit]);
+  return sieger || gespeichert;
+}
