@@ -9,7 +9,7 @@ HTML-Datei (`www/index.html`). Die Hülle zeigt sie als echte App an und ergänz
 - **Bildschirm bleibt an**, solange die App offen ist (Stempel-Terminal).
 
 Technik: Capacitor 9 (erzeugt das Xcode-Projekt), eigener Code nur in
-`ios/App/App/CapacitorView.swift`. Bundle-ID: `at.fritz.jetzeit`.
+`ios/App/App/CapacitorView.swift`. Bundle-ID: `at.fritz.jetzeit2`.
 
 ---
 
