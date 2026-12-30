@@ -60,6 +60,11 @@ final class JetZeitBridgeViewController: CAPBridgeViewController, WKScriptMessag
         return origClick.apply(this, arguments);
       };
       def(window, 'print', function () { post('jzPrint', {}); });
+      // Vollbild gibt es in der App nicht (sie ist immer Vollbild); der Aufruf liess die App abstuerzen.
+      // Ohne diese Funktionen blendet Jet-Zeit den Knopf "Vollbild" selbst aus.
+      ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen'].forEach(function (k) {
+        def(Element.prototype, k, undefined);
+      });
     })();
     """
 
