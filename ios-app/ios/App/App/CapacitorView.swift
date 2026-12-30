@@ -18,6 +18,10 @@ public struct CapacitorView: UIViewControllerRepresentable {
 /// Die HTML-Datei selbst bleibt unveraendert.
 final class JetZeitBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
 
+    // Helligkeit (ab Jet-Zeit V2.22): Jet-Zeit meldet ueber jzBright {level: 0.1} = dimmen, {level: -1} = normal
+    private var normalBrightness: CGFloat?   // Helligkeit vor dem Dimmen, nil = nicht gedimmt
+    private var dimLevel: CGFloat?
+
     private static let bridgeScript = """
     (function () {
       if (window.__jzNative) return;
@@ -67,6 +71,11 @@ final class JetZeitBridgeViewController: CAPBridgeViewController, WKScriptMessag
                                               forMainFrameOnly: true))
         controller.add(self, name: "jzShare")
         controller.add(self, name: "jzPrint")
+        controller.add(self, name: "jzBright")
+        NotificationCenter.default.addObserver(self, selector: #selector(leaveApp),
+                                               name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(enterApp),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
         // Bildschirm bleibt an, solange die App offen ist (Stempel-Terminal)
         UIApplication.shared.isIdleTimerDisabled = true
     }
@@ -76,6 +85,10 @@ final class JetZeitBridgeViewController: CAPBridgeViewController, WKScriptMessag
         switch message.name {
         case "jzShare": share(message.body as? [String: Any] ?? [:])
         case "jzPrint": printPage()
+        case "jzBright":
+            let level = ((message.body as? [String: Any])?["level"] as? NSNumber)?.doubleValue ?? -1
+            dimLevel = level >= 0 ? CGFloat(min(level, 1)) : nil
+            applyBrightness()
         default: break
         }
     }
@@ -120,6 +133,26 @@ final class JetZeitBridgeViewController: CAPBridgeViewController, WKScriptMessag
             pc.present(animated: true)
         }
     }
+
+    private func applyBrightness() {
+        if let level = dimLevel {
+            if normalBrightness == nil { normalBrightness = UIScreen.main.brightness }
+            UIScreen.main.brightness = level
+        } else if let normal = normalBrightness {
+            UIScreen.main.brightness = normal
+            normalBrightness = nil
+        }
+    }
+
+    // Beim Verlassen der App die normale Helligkeit zurueckgeben, beim Zurueckkommen wieder dimmen
+    @objc private func leaveApp() {
+        if let normal = normalBrightness {
+            UIScreen.main.brightness = normal
+            normalBrightness = nil
+        }
+    }
+
+    @objc private func enterApp() { applyBrightness() }
 
     private func topMost() -> UIViewController {
         var vc: UIViewController = self
